@@ -12,7 +12,7 @@ xcaddy build --with github.com/AnswerDotAI/caddy-http-router
 
 ## Configuration
 
-The module extracts the subdomain from incoming requests and calls your lookup service.
+The module extracts the host from incoming requests and calls your lookup service.
 Your service should return plain text `host:port` or 404 if not found.
 
 ### JSON Config
@@ -47,5 +47,5 @@ reverse_proxy {http.vars.backend_upstream}
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `lookup_url` | (required) | URL of the lookup service (subdomain appended) |
+| `lookup_url` | (required) | URL of the lookup service (host appended) |
 | `timeout` | 1000 | HTTP timeout in milliseconds |

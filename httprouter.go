@@ -28,21 +28,27 @@ func (m *HTTPRouter) Provision(ctx caddy.Context) error {
 }
 
 func (m HTTPRouter) ServeHTTP(w http.ResponseWriter, r *http.Request, next caddyhttp.Handler) error {
-	subdomain := strings.Split(strings.Split(r.Host, ".")[0], ":")[0]
-	resp, err := http.Get(fmt.Sprintf("%s/%s", m.LookupURL, subdomain))
+	resp, err := http.Get(fmt.Sprintf("%s/%s", m.LookupURL, r.Host))
 	if err != nil {
 		http.Error(w, "Lookup error", http.StatusBadGateway)
-		m.logger.Error("lookup failed", zap.Error(err), zap.String("subdomain", subdomain))
+		m.logger.Error("lookup failed", zap.Error(err), zap.String("host", r.Host))
 		return nil
 	}
 	defer resp.Body.Close()
 
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		m.logger.Error("failed to read response body", zap.Error(err))
+		http.Error(w, "Internal error", http.StatusBadGateway)
+		return nil
+	}
 	if resp.StatusCode == 404 {
-		http.Error(w, "Not found", http.StatusNotFound)
+		msg := strings.TrimSpace(string(body))
+		if msg == "" { msg = "Not found" }
+		http.Error(w, msg, http.StatusNotFound)
 		return nil
 	}
 
-	body, _ := io.ReadAll(resp.Body)
 	caddyhttp.SetVar(r.Context(), "backend_upstream", strings.TrimSpace(string(body)))
 	return next.ServeHTTP(w, r)
 }
